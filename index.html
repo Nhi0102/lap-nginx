@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>LAB – TERRAFORM with VIRTUALBOX & DOCKER</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            margin: 20px;
+            background-color: #f9f9f9;
+            color: #333;
+        }
+        h1, h2, h3, h4 {
+            color: #0056b3;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 15px 0;
+        }
+        table, th, td {
+            border: 1px solid #666;
+        }
+        th, td {
+            padding: 8px;
+            text-align: left;
+        }
+        code {
+            background-color: #eee;
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+        pre {
+            background-color: #eee;
+            padding: 10px;
+            border-radius: 5px;
+            overflow-x: auto;
+        }
+        ul {
+            margin: 0 0 15px 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>LAB – TERRAFORM with VIRTUALBOX & DOCKER</h1>
+    <p><strong>Thời gian thực hiện:</strong> 90 phút</p>
+
+    <h2>1. Xây dựng tình huống</h2>
+    <p>Bạn là IT của một công ty. Cấp trên giao nhiệm vụ:</p>
+    <ul>
+        <li>Trong vòng 30 phút, PHẢI có 10 container NGINX giống nhau và 02 VM giống nhau trên VirtualBox cho các DEV sử dụng để test dự án cho khách hàng REMOTE (VD: USA).</li>
+        <li>Sau khi hoàn thành dự án, XÓA các CONTAINER đã tạo.</li>
+    </ul>
+    <p><strong>How can we do that?</strong></p>
+
+    <h2>2. Mục tiêu chính</h2>
+    <ul>
+        <li>Tìm hiểu và sử dụng Terraform - Infrastructure as Code (IaC) (Basic).</li>
+        <li>Giúp SV làm quen với Docker Desktop & Container trong Docker.</li>
+    </ul>
+
+    <h2>3. Phần thực hành Lab của sinh viên</h2>
+    <p>SV thực hiện và hoàn thành các yêu cầu trong bảng sau:</p>
+
+    <table>
+        <tr>
+            <th>STT</th>
+            <th>Yêu cầu & thao tác</th>
+            <th>Kết quả</th>
+            <th>Nhận xét</th>
+        </tr>
+        <tr>
+            <td>1</td>
+            <td>Ghi cấu hình máy của SV</td>
+            <td>
+                CPU: Intel Core i5-1135G7<br>
+                RAM: 8GB<br>
+                Ổ cứng: SSD 512GB<br>
+                Hệ điều hành: Windows 10 64-bit<br>
+                Terraform version: v1.14.7
+            </td>
+            <td>
+                Máy cấu hình trung bình, đủ chạy Docker & Terraform.<br>
+                RAM 8GB đủ chạy nhưng nhiều container sẽ hơi lag.<br>
+                SSD giúp tăng tốc build hệ thống.<br>
+                Terraform version mới, tương thích tốt với các provider.
+            </td>
+        </tr>
+    </table>
+
+    <h3>A. Thực hành Terraform với VirtualBox</h3>
+    <ul>
+        <li>Tạo 2 VM giống nhau trên VirtualBox.</li>
+        <li>Mỗi thành viên chọn 1 image khác nhau.</li>
+        <li>Tạo project Terraform: <code>TFVBNHOM(X)TENSV</code></li>
+        <li>Tên VM: <code>VM_TENSV_Y</code>, 2 CPU, 2GB RAM.</li>
+        <li>VD: Máy SV ANH → project <code>TFVBNHOM4ANH</code>, VM: <code>VM_ANH_1</code>, <code>VM_ANH_2</code></li>
+        <li>So sánh thời gian, kết quả và xóa VM bằng Terraform.</li>
+    </ul>
+
+    <h3>B. Thực hành Terraform với Docker</h3>
+
+    <h4>B1: Tạo 1 container NGINX</h4>
+    <ul>
+        <li>Tạo project: <code>TFDK1NHOM(X)TENSV</code></li>
+        <li>Tên container: <code>CON_NGINX_VAA_MAY_TENSV</code></li>
+        <li>File <code>main.tf</code> mẫu:</li>
+    </ul>
+    <pre>
+terraform {
+  required_providers {
+    docker = {
+      source = "kreuzwerker/docker"
+    }
+  }
+}
+
+provider "docker" {}
+
+# Pull image NGINX
+resource "docker_image" "nginx" {
+  name = "nginx:latest"
+}
+
+# Tạo container
+resource "docker_container" "nginx_container" {
+  name  = "CON_NGINX_VAA_MAY_NHI"
+  image = docker_image.nginx.name
+
+  ports {
+    internal = 80
+    external = 8080
+  }
+}
+    </pre>
+    <p>Lệnh xóa container:</p>
+    <pre>terraform destroy</pre>
+
+    <h4>B2: Tạo 6 container NGINX cùng lúc</h4>
+    <ul>
+        <li>Project: <code>TFDK2NHOM(X)TENSV</code></li>
+        <li>Tên container: <code>CON_NGINX_VAA_MAY_TRAN-1 ... CON_NGINX_VAA_MAY_TRAN-6</code></li>
+        <li>File <code>main.tf</code> mẫu:</li>
+    </ul>
+    <pre>
+terraform {
+  required_providers {
+    docker = {
+      source = "kreuzwerker/docker"
+    }
+  }
+}
+
+provider "docker" {}
+
+resource "docker_image" "web" {
+  name = "httpd:latest"
+}
+
+resource "docker_container" "web_multi" {
+  count = 6
+
+  name  = "CON_HTTPD_VAA_MAY_NHI-${count.index + 1}"
+  image = docker_image.web.name
+
+  ports {
+    internal = 80
+    external = 8081 + count.index
+  }
+}
+    </pre>
+
+    <p>Lệnh xóa container:</p>
+    <pre>terraform destroy</pre>
+
+    <h4>B3: Container NGINX chứa web từ GitHub</h4>
+    <ul>
+        <li>Project: <code>TFDK3NHOM(X)TENSV</code></li>
+        <li>Tạo container: <code>CON_NGINX_VAA_MAY_TENSV</code></li>
+        <li>Web lấy từ GitHub của sinh viên, nội dung toàn bộ bài lab.</li>
+    </ul>
+
+    <h3>Lưu ý khi nộp bài</h3>
+    <ul>
+        <li>01 SV đại diện nhóm hoặc nhóm trưởng tổng hợp bài của các thành viên & nộp bài qua email cho GV.</li>
+        <li>Tiêu đề email: Nhóm X nộp bài LAB TERRAFORM</li>
+        <li>Thời gian nhận trên email của GV tính là thời gian nộp bài.</li>
+    </ul>
+
+    <p style="text-align:center; margin-top:30px;">………………………END……………………………</p>
+</body>
+</html>
